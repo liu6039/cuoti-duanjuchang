@@ -3,10 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0c0c0f">
+  <meta name="theme-color" content="#0e131a">
   <meta name="description" content="错题短剧场：输入错题或知识点，零配置生成四幕短剧，用口诀与自测检验记忆，无需登录。">
   <title>错题短剧场｜把错题，演成记住</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230c0c0f'/%3E%3Cpath d='M14 52V14h36v38M10 52h44' stroke='%23d8b778' stroke-width='3' fill='none'/%3E%3Cpath d='M17 17c9 6 9 20 0 29M47 17c-9 6-9 20 0 29' stroke='%238d3337' stroke-width='8' fill='none'/%3E%3Cpath d='M32 20v22M26 42h12' stroke='%23ead09e' stroke-width='3'/%3E%3C/svg%3E">
+  <script>
+    (() => {
+      let savedTheme = null;
+      try { savedTheme = localStorage.getItem("cuoti-theatre-theme-v1"); } catch {}
+      const theme = savedTheme === "light" || savedTheme === "dark"
+        ? savedTheme
+        : (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]').content = theme === "light" ? "#f2f5f8" : "#0e131a";
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'%3E%3Crect width='48' height='40' rx='8' fill='%230e131a'/%3E%3Cpath d='M7 7H41C43.2 7 45 8.8 45 11V16C41.7 16 41.7 24 45 24V29C45 31.2 43.2 33 41 33H7C4.8 33 3 31.2 3 29V24C6.3 24 6.3 16 3 16V11C3 8.8 4.8 7 7 7Z' stroke='%23d46572' stroke-width='2' fill='none'/%3E%3Cpath d='M15 13L26 20L15 27Z' fill='%23d46572'/%3E%3Cpath d='M34 11V29' stroke='%23aab6c3' stroke-width='2' stroke-dasharray='3 3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
@@ -16,12 +27,10 @@
   <header class="site-header">
     <div class="header-inner">
       <a id="home-link" class="brand" href="#top" aria-label="错题短剧场首页">
-        <svg class="brand-mark" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-          <path d="M8 36V12C8 8.7 10.7 6 14 6H30C33.3 6 36 8.7 36 12V36" stroke="currentColor" stroke-width="1.5"/>
-          <path d="M6 36H38M12 32H32" stroke="currentColor" stroke-width="1.5"/>
-          <path d="M12 10C17 13 18 19 15 25L12 30V10ZM32 10C27 13 26 19 29 25L32 30V10Z" fill="#8e3538"/>
-          <path d="M22 12V27M18 27H26" stroke="currentColor" stroke-width="1.5"/>
-          <circle cx="22" cy="11" r="2" fill="currentColor"/>
+        <svg class="brand-mark" viewBox="0 0 48 40" fill="none" aria-hidden="true">
+          <path d="M7 7H41C43.2 7 45 8.8 45 11V16C41.7 16 41.7 24 45 24V29C45 31.2 43.2 33 41 33H7C4.8 33 3 31.2 3 29V24C6.3 24 6.3 16 3 16V11C3 8.8 4.8 7 7 7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M15 13L26 20L15 27V13Z" fill="currentColor"/>
+          <path d="M34 11V29" stroke="var(--dim)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 3"/>
         </svg>
         <span class="brand-copy">
           <strong>错题短剧场</strong>
@@ -30,6 +39,11 @@
       </a>
       <div class="header-actions">
         <div class="header-note"><span class="status-dot" aria-hidden="true"></span>纯前端 · 本地生成</div>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换到亮色模式" title="切换到亮色模式">
+          <svg class="theme-icon theme-icon-sun" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="3.2" stroke="currentColor" stroke-width="1.5"/><path d="M10 2V4M10 16V18M2 10H4M16 10H18M4.35 4.35L5.75 5.75M14.25 14.25L15.65 15.65M15.65 4.35L14.25 5.75M5.75 14.25L4.35 15.65" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <svg class="theme-icon theme-icon-moon" viewBox="0 0 20 20" fill="none" aria-hidden="true" hidden><path d="M16.3 12.3A6.8 6.8 0 0 1 7.7 3.7A6.8 6.8 0 1 0 16.3 12.3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          <span class="theme-toggle-text">亮色</span>
+        </button>
         <button id="my-theatre-button" class="my-theatre-button" type="button" aria-controls="collection-view">
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 4H16V7C14.5 7 14.5 10 16 10V16H4V10C5.5 10 5.5 7 4 7V4Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="M8 7V13" stroke="currentColor" stroke-width="1.2" stroke-dasharray="1.5 1.5"/></svg>
           <span>我的剧场</span>

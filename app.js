@@ -341,6 +341,46 @@ const subjectStrategies = {
   }
 };
 
+const THEME_STORAGE_KEY = "cuoti-theatre-theme-v1";
+const themeToggle = document.querySelector("#theme-toggle");
+const themeToggleText = themeToggle.querySelector(".theme-toggle-text");
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const systemThemeQuery = window.matchMedia("(prefers-color-scheme: light)");
+
+function getStoredTheme() {
+  try {
+    const value = localStorage.getItem(THEME_STORAGE_KEY);
+    return value === "light" || value === "dark" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyTheme(theme) {
+  const resolved = theme === "light" ? "light" : "dark";
+  const nextTheme = resolved === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = resolved;
+  themeColorMeta.content = resolved === "light" ? "#f2f5f8" : "#0e131a";
+  themeToggle.setAttribute("aria-label", `切换到${nextTheme === "light" ? "亮色" : "暗色"}模式`);
+  themeToggle.title = `切换到${nextTheme === "light" ? "亮色" : "暗色"}模式`;
+  themeToggle.querySelector(".theme-icon-sun").hidden = resolved === "light";
+  themeToggle.querySelector(".theme-icon-moon").hidden = resolved === "dark";
+  themeToggleText.textContent = nextTheme === "light" ? "亮色" : "暗色";
+}
+
+applyTheme(document.documentElement.dataset.theme || (systemThemeQuery.matches ? "light" : "dark"));
+
+themeToggle.addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  try { localStorage.setItem(THEME_STORAGE_KEY, nextTheme); } catch {}
+  applyTheme(nextTheme);
+  showToast(`已切换到${nextTheme === "light" ? "亮色" : "暗色"}模式，刷新后仍会保留。`);
+});
+
+systemThemeQuery.addEventListener("change", (event) => {
+  if (!getStoredTheme()) applyTheme(event.matches ? "light" : "dark");
+});
+
 const form = document.querySelector("#script-form");
 const topicInput = document.querySelector("#topic");
 const subjectSelect = document.querySelector("#subject");
@@ -1481,28 +1521,57 @@ function drawShareCard(play) {
   const context = shareCanvas.getContext("2d");
   const width = shareCanvas.width;
   const height = shareCanvas.height;
+  const isLight = document.documentElement.dataset.theme === "light";
+  const colors = isLight ? {
+    background: "#e8edf2",
+    card: "#ffffff",
+    border: "#b83244",
+    curtain: "#b83244",
+    accent: "#a3263a",
+    title: "#1c2733",
+    muted: "#4c5b69",
+    dim: "#5b6977",
+    line: "#c8d1da",
+    chip: "#e8edf2",
+    spotlightTop: "rgba(99, 125, 153, 0.18)",
+    spotlightMid: "rgba(184, 50, 68, 0.06)"
+  } : {
+    background: "#0e131a",
+    card: "#141b24",
+    border: "#b74654",
+    curtain: "#642836",
+    accent: "#f0a0a8",
+    title: "#edf2f7",
+    muted: "#aab6c3",
+    dim: "#8f9cab",
+    line: "#34404c",
+    chip: "#212c38",
+    spotlightTop: "rgba(106, 134, 165, 0.22)",
+    spotlightMid: "rgba(183, 70, 84, 0.08)"
+  };
+
   context.clearRect(0, 0, width, height);
-  context.fillStyle = "#0c0c0f";
+  context.fillStyle = colors.background;
   context.fillRect(0, 0, width, height);
 
   const spotlight = context.createRadialGradient(540, 20, 20, 540, 20, 880);
-  spotlight.addColorStop(0, "rgba(216, 183, 120, 0.22)");
-  spotlight.addColorStop(0.5, "rgba(216, 183, 120, 0.055)");
-  spotlight.addColorStop(1, "rgba(216, 183, 120, 0)");
+  spotlight.addColorStop(0, colors.spotlightTop);
+  spotlight.addColorStop(0.5, colors.spotlightMid);
+  spotlight.addColorStop(1, "rgba(0, 0, 0, 0)");
   context.fillStyle = spotlight;
   context.fillRect(0, 0, width, 900);
 
   roundedRectPath(context, 64, 56, 952, 1328, 24);
-  context.fillStyle = "#121216";
+  context.fillStyle = colors.card;
   context.fill();
-  context.strokeStyle = "#8f7448";
+  context.strokeStyle = colors.border;
   context.lineWidth = 2;
   context.stroke();
 
   context.save();
   roundedRectPath(context, 64, 56, 952, 1328, 24);
   context.clip();
-  context.fillStyle = "#68272d";
+  context.fillStyle = colors.curtain;
   context.beginPath();
   context.moveTo(64, 56);
   context.lineTo(214, 56);
@@ -1523,22 +1592,22 @@ function drawShareCard(play) {
 
   context.textAlign = "left";
   context.textBaseline = "top";
-  context.fillStyle = "#d8b778";
+  context.fillStyle = colors.accent;
   context.font = '22px Georgia, "Microsoft YaHei", serif';
-  context.fillText("M E M O R Y   T H E A T R E", 140, 135);
-  context.fillStyle = "#8f8579";
+  context.fillText("M E M O R Y   T H E A T R E", 200, 135);
+  context.fillStyle = colors.muted;
   context.font = '24px "PingFang SC", "Microsoft YaHei", sans-serif';
-  context.fillText("30 秒 · 四幕 · 一个知识点", 140, 190);
+  context.fillText("30 秒 · 四幕 · 一个知识点", 200, 190);
 
   const subject = `学科 / ${play.subject}`;
   context.font = '600 24px "PingFang SC", "Microsoft YaHei", sans-serif';
   const subjectWidth = Math.ceil(context.measureText(subject).width) + 42;
   roundedRectPath(context, 140, 253, subjectWidth, 52, 5);
-  context.fillStyle = "#251f17";
+  context.fillStyle = colors.chip;
   context.fill();
-  context.strokeStyle = "#6e5a39";
+  context.strokeStyle = colors.border;
   context.stroke();
-  context.fillStyle = "#d8b778";
+  context.fillStyle = colors.accent;
   context.fillText(subject, 161, 265);
 
   drawFittedCanvasText(context, play.title, {
@@ -1548,11 +1617,11 @@ function drawShareCard(play) {
     maxLines: 3,
     maxFontSize: 64,
     minFontSize: 38,
-    color: "#f1ebdf",
+    color: colors.title,
     lineHeightRatio: 1.4
   });
 
-  context.strokeStyle = "#6a593e";
+  context.strokeStyle = colors.line;
   context.lineWidth = 2;
   context.setLineDash([8, 12]);
   context.beginPath();
@@ -1560,16 +1629,16 @@ function drawShareCard(play) {
   context.lineTo(984, 700);
   context.stroke();
   context.setLineDash([]);
-  context.fillStyle = "#0c0c0f";
+  context.fillStyle = colors.background;
   context.beginPath();
   context.arc(64, 700, 19, 0, Math.PI * 2);
   context.arc(1016, 700, 19, 0, Math.PI * 2);
   context.fill();
 
-  context.fillStyle = "#b39764";
+  context.fillStyle = colors.accent;
   context.font = '600 23px "PingFang SC", "Microsoft YaHei", sans-serif';
   context.fillText("今晚的记忆口诀", 140, 780);
-  context.fillStyle = "#8d3337";
+  context.fillStyle = colors.curtain;
   context.font = '100px Georgia, "SimSun", serif';
   context.fillText("“", 126, 824);
 
@@ -1580,26 +1649,26 @@ function drawShareCard(play) {
     maxLines: 5,
     maxFontSize: 52,
     minFontSize: 30,
-    color: "#ead09e",
+    color: colors.accent,
     lineHeightRatio: 1.5
   });
 
-  context.strokeStyle = "#3c342b";
+  context.strokeStyle = colors.line;
   context.lineWidth = 2;
   context.beginPath();
   context.moveTo(140, 1220);
   context.lineTo(940, 1220);
   context.stroke();
 
-  context.fillStyle = "#f1ebdf";
+  context.fillStyle = colors.title;
   context.font = '600 34px "Songti SC", "SimSun", serif';
   context.fillText("《错题短剧场》", 140, 1270);
-  context.fillStyle = "#a59b8d";
+  context.fillStyle = colors.muted;
   context.font = '22px "PingFang SC", "Microsoft YaHei", sans-serif';
   context.textAlign = "right";
   context.fillText("把错题，演成记住。", 940, 1278);
   context.textAlign = "left";
-  context.fillStyle = "#6f675d";
+  context.fillStyle = colors.dim;
   context.font = '18px Georgia, serif';
   context.fillText("30 SEC / 4 ACTS / 1 IDEA", 140, 1330);
 }
