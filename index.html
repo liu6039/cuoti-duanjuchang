@@ -56,16 +56,35 @@
   <main id="top" class="page-shell">
     <div id="home-view">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="eyebrow"><span></span>30 秒记忆实验<span></span></div>
-      <h1 id="hero-title">把错题，<em>演成记住。</em></h1>
-      <p class="hero-intro">输入一道错题或知识点，选学科和舞台风格，一键生成四幕短剧；逐幕看完后，用一句口诀和一道自测题检验是否真正记住。</p>
-      <p class="hero-setup">零配置 · 无需登录 · 纯前端本地生成</p>
-      <ol class="plot-beats" aria-label="四幕结构">
-        <li><span>01</span>冲突</li>
-        <li><span>02</span>误会</li>
-        <li><span>03</span>反转</li>
-        <li><span>04</span>口诀</li>
+      <div class="eyebrow"><span></span>错题本存了，却还是记不住？<span></span></div>
+      <h1 id="hero-title"><span class="hero-title-prefix">把记不住的知识点，</span><em>演给你看</em></h1>
+      <p class="hero-intro">输入一道错题，30 秒变成四幕短剧：冲突、误会、反转、口诀。看完做一道变式题，收藏后按 1/3/7 天自动提醒复习。</p>
+      <ol class="hero-steps" aria-label="三步使用流程">
+        <li>
+          <span class="hero-step-number" aria-hidden="true">1</span>
+          <div><strong>输入错题</strong><p>如：楞次定律总判反</p></div>
+        </li>
+        <li>
+          <span class="hero-step-number" aria-hidden="true">2</span>
+          <div><strong>看四幕剧</strong><p>错误直觉被剧情拆穿</p></div>
+        </li>
+        <li>
+          <span class="hero-step-number" aria-hidden="true">3</span>
+          <div><strong>自测+复习</strong><p>变式题检验，间隔复习</p></div>
+        </li>
       </ol>
+      <div class="example-direct">
+        <div class="example-direct-copy">
+          <span class="example-direct-kicker">先看一出示例：</span>
+          <strong>楞次定律为什么“来拒去留”？</strong>
+          <p>不用输入，点开直接开演</p>
+        </div>
+        <button class="example-direct-button" type="button" data-direct-example="lenz">
+          <span>直接开演</span>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7 5L14 10L7 15V5Z" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <p class="hero-setup">零配置 · 无需登录 · 纯前端本地生成</p>
     </section>
 
     <section class="composer" aria-labelledby="composer-title">

@@ -1760,17 +1760,24 @@ topicInput.addEventListener("input", () => {
   clearTopicError();
 });
 
+function loadExample(key) {
+  const example = examples[key];
+  topicInput.value = example.form.topic;
+  subjectSelect.value = example.form.subject;
+  confusionInput.value = example.form.confusion;
+  form.elements.style.value = example.form.style;
+  updateTopicCount();
+  clearTopicError();
+  renderPlay(example.play);
+}
+
 document.querySelectorAll("[data-example]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const example = examples[button.dataset.example];
-    topicInput.value = example.form.topic;
-    subjectSelect.value = example.form.subject;
-    confusionInput.value = example.form.confusion;
-    form.elements.style.value = example.form.style;
-    updateTopicCount();
-    clearTopicError();
-    renderPlay(example.play);
-  });
+  button.addEventListener("click", () => loadExample(button.dataset.example));
+});
+
+document.querySelector("[data-direct-example='lenz']").addEventListener("click", () => {
+  loadExample("lenz");
+  enterTheatre();
 });
 
 encoreButton.addEventListener("click", () => {
