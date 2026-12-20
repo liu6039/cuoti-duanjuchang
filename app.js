@@ -426,6 +426,18 @@ const shareCanvas = document.querySelector("#share-canvas");
 const shareImage = document.querySelector("#share-image");
 const shareDownload = document.querySelector("#share-download");
 const appToast = document.querySelector("#app-toast");
+const feedbackOpen = document.querySelector("#feedback-open");
+const feedbackDialog = document.querySelector("#feedback-dialog");
+const feedbackClose = document.querySelector("#feedback-close");
+const feedbackForm = document.querySelector("#feedback-form");
+const feedbackTopic = document.querySelector("#feedback-topic");
+const feedbackSubject = document.querySelector("#feedback-subject");
+const feedbackStyle = document.querySelector("#feedback-style");
+const feedbackDescription = document.querySelector("#feedback-description");
+const feedbackIssueLink = document.querySelector("#feedback-issue-link");
+const feedbackCopy = document.querySelector("#feedback-copy");
+const feedbackStatus = document.querySelector("#feedback-status");
+const FEEDBACK_ISSUE_URL = "https://github.com/liu6039/cuoti-duanjuchang/issues/new";
 const COLLECTION_STORAGE_KEY = "cuoti-theatre-collection-v1";
 const REVIEW_INTERVALS = [1, 3, 7];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -476,7 +488,7 @@ function detectTopicSubjects(topic) {
   const checks = [
     ["物理", /楞次|磁通量|右手定则|右手螺旋/],
     ["英语", /虚拟语气|if.*(?:would|could|might|had|will)/],
-    ["数学", /通分|导数|切线斜率|差商|f[′’']/],
+    ["数学", /通分|导数|切线斜率|差商|排列|组合|f[′’']/],
     ["生物", /光反应|暗反应|碳反应/]
   ];
   return checks.filter(([, pattern]) => pattern.test(normalized)).map(([name]) => name);
@@ -536,6 +548,61 @@ function getTopicBrief(topic, subject, confusion, strategy) {
         correct: 0,
         answerLabel: "A．4/24 和 9/24",
         explanation: "6 和 8 的最小公倍数是 24。1/6 的分子、分母同乘 4，得 4/24；3/8 的分子、分母同乘 3，得 9/24。两个分数都与原分数相等。"
+      }
+    };
+  }
+
+  if (/排列|组合/.test(normalized)) {
+    return {
+      title: "排列与组合：顺序要不要？",
+      source: "本地精编内容",
+      mnemonic: "不分工用 C，分工排序用 A；先问顺序要不要。",
+      acts: [
+        {
+          scene: "数学教室的会议筹备现场。甲、乙、丙、丁、戊五人等待被选中：左侧要选 2 人开会，右侧要选组长、副组长。",
+          visual: "左侧票根只写“参会名单”，右侧票根分成“组长”和“副组长”两个位置；同样是 5 选 2，两块计数牌却分别停在 10 和 20。",
+          lines: [
+            ["lead", "都是从 5 人选 2 人，为什么选 2 人开会有 10 种，选组长、副组长却有 20 种？"],
+            ["foil", "因为右侧不只是选人，还把两个人放进了不同职位。只看出席名单与同时安排职位，结果当然可能不同。"]
+          ],
+          anchor: "冲突焦点：选 2 人开会只关心“选了谁”；选组长、副组长还关心“谁担任哪个职位”。后者把顺序与分工纳入了计数。"
+        },
+        {
+          scene: "旧答案核对台。两张任务卡都写着“5 选 2”，旁边放着甲、乙两张身份牌。",
+          visual: "参会名单中“甲、乙”与“乙、甲”被合并成同一种；职位表中“甲任组长、乙任副组长”与交换后的结果被分成两栏。",
+          lines: [
+            ["lead", "我以为都是选人，算法就一样：甲乙和乙甲都应该各算一次。"],
+            ["foil", "开会组队时，甲乙与乙甲是同一组；但甲当组长、乙当副组长，和乙当组长、甲当副组长，是两种不同安排。"],
+            ["guide", "所以不能只数“选了几个人”，还要问交换位置后是否产生新结果。"]
+          ],
+          anchor: "误会拆解：组合中交换所选对象不产生新结果；排列中对象相同但顺序或职位不同，就是不同排列。不能见到“选人”就套用同一个公式。"
+        },
+        {
+          scene: "双屏公式台。左屏只列被选中的成员，右屏把成员放入有顺序的位置，两个公式的分母差异被高亮。",
+          visual: "C(n,m)=n!/(m!(n-m)!) 与 A(n,m)=n!/(n-m)! 并排；下方计算 C(5,2)=5!/(2!×3!)=10，A(5,2)=5!/3!=20。",
+          lines: [
+            ["guide", "组合用 C(n,m)=n!/(m!(n-m)!)，只计算选出哪些对象；排列用 A(n,m)=n!/(n-m)!，计算选出并有序安排多少种。"],
+            ["lead", "所以 C(5,2)=10，A(5,2)=20。排列比组合多出所选 m 个对象内部的 m! 种排法，因此 A(n,m)=C(n,m)×m!。"]
+          ],
+          anchor: "数学定义：在 n 个不同元素中取 m 个，整数 n、m 满足 0≤m≤n。组合 C 不计顺序，排列 A 计顺序；A(n,m)=C(n,m)×m!。"
+        },
+        {
+          scene: "谢幕前，“组队名单”和“职位顺序”两张票根并排留下，公式退到背景，判断问题被放到中央。",
+          visual: "舞台中央亮起“交换顺序，结果变吗？”；不变的一侧指向 C，改变的一侧指向 A。",
+          lines: [
+            ["lead", "谢幕口诀：不分工用 C，分工排序用 A；先问顺序要不要。"],
+            ["foil", "看到组队、参会、选取，先查是否分工；看到名次、职位、站队、密码，重点检查顺序是否影响结果。"]
+          ],
+          anchor: "自测路径：先确认元素是否互不相同，再问“交换所选对象的顺序，结果是否改变”。不变用组合 C，改变用排列 A，最后代入对应公式。"
+        }
+      ],
+      quiz: {
+        type: "choice",
+        question: "从 6 名不同学生中选 2 人组队（无分工），以及选 1 名队长、1 名副队长，分别有多少种选法？",
+        options: ["组队 15 种；队长与副队长 30 种", "组队 30 种；队长与副队长 15 种", "组队 12 种；队长与副队长 42 种", "两种情况都为 36 种"],
+        correct: 0,
+        answerLabel: "A．组队 15 种；选队长、副队长 30 种",
+        explanation: "组队无分工，顺序无关：C(6,2)=6!/(2!×4!)=15。选队长、副队长有职位区别，顺序有关：A(6,2)=6!/4!=30。因此正确选项是 A。"
       }
     };
   }
@@ -1704,6 +1771,69 @@ function handleShareKeyboard(event) {
   }
 }
 
+function buildFeedbackContent() {
+  const type = feedbackForm.elements["feedback-type"].value;
+  const topic = feedbackTopic.value.trim();
+  const subject = feedbackSubject.value.trim();
+  const style = feedbackStyle.value.trim();
+  const description = feedbackDescription.value.trim();
+  const shortTopic = Array.from(topic).slice(0, 80).join("");
+  const title = `[${type}] ${shortTopic || "错题短剧场反馈"}`;
+  const body = [
+    "### 反馈类型", type,
+    "### 知识点", topic || "未填写",
+    "### 学科", subject || "未填写",
+    "### 风格", style || "未填写",
+    "### 描述", description || "未填写",
+    "---", "来自错题短剧场反馈面板"
+  ].join("\n\n");
+  return { title, body };
+}
+
+function updateFeedbackIssueLink() {
+  const { title, body } = buildFeedbackContent();
+  const url = new URL(FEEDBACK_ISSUE_URL);
+  url.searchParams.set("title", title);
+  url.searchParams.set("body", body);
+  feedbackIssueLink.href = url.toString();
+}
+
+function openFeedbackPanel() {
+  if (feedbackDialog.open) return;
+  feedbackTopic.value = currentPlay?.topic || "";
+  feedbackSubject.value = currentPlay?.subject || "";
+  feedbackStyle.value = currentPlay?.styleName || "";
+  feedbackStatus.textContent = "";
+  updateFeedbackIssueLink();
+  feedbackDialog.showModal();
+  document.body.classList.add("feedback-open");
+}
+
+async function copyFeedbackContent() {
+  const { title, body } = buildFeedbackContent();
+  const content = `标题：${title}\n\n${body}`;
+  try {
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(content);
+    } else {
+      const copyBuffer = document.createElement("textarea");
+      copyBuffer.value = content;
+      copyBuffer.setAttribute("readonly", "");
+      copyBuffer.setAttribute("aria-hidden", "true");
+      copyBuffer.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+      feedbackDialog.appendChild(copyBuffer);
+      copyBuffer.select();
+      const copied = document.execCommand("copy");
+      copyBuffer.remove();
+      feedbackCopy.focus({ preventScroll: true });
+      if (!copied) throw new Error("copy command unavailable");
+    }
+    feedbackStatus.textContent = "反馈内容已复制，可粘贴到 GitHub Issue 或其他渠道。";
+  } catch {
+    feedbackStatus.textContent = "复制未成功，请允许浏览器访问剪贴板后重试，或使用 Issue 链接。";
+  }
+}
+
 function updateTopicCount() {
   topicCount.textContent = `${topicInput.value.length} / ${topicInput.maxLength}`;
 }
@@ -1734,6 +1864,10 @@ form.addEventListener("submit", (event) => {
   }
 
   clearTopicError();
+  const actualSubject = detectedSubjects[0] || null;
+  const subjectCorrected = Boolean(actualSubject && subjectSelect.value !== actualSubject);
+  if (subjectCorrected) subjectSelect.value = actualSubject;
+
   const submitButton = form.querySelector(".curtain-button");
   const buttonTitle = submitButton.querySelector("strong");
   const buttonHint = submitButton.querySelector("small");
@@ -1746,6 +1880,9 @@ form.addEventListener("submit", (event) => {
   const confusion = confusionInput.value.trim() || "条件一变，我就不知道该用哪条规则。";
   const play = createTemplatePlay(topic, subjectSelect.value, confusion, style);
   renderPlay(play);
+  if (subjectCorrected) {
+    showToast(`所选学科与知识点不一致，已自动改为「${actualSubject}」并按实际学科生成。`);
+  }
 
   window.setTimeout(() => {
     form.setAttribute("aria-busy", "false");
@@ -1800,6 +1937,25 @@ document.addEventListener("keydown", handleShareKeyboard);
 shareClose.addEventListener("click", closeShareCard);
 shareModal.addEventListener("click", (event) => {
   if (event.target === shareModal) closeShareCard();
+});
+
+feedbackOpen.addEventListener("click", openFeedbackPanel);
+feedbackClose.addEventListener("click", () => feedbackDialog.close());
+feedbackCopy.addEventListener("click", copyFeedbackContent);
+feedbackIssueLink.addEventListener("click", () => {
+  updateFeedbackIssueLink();
+  feedbackStatus.textContent = "已请求在新窗口打开 GitHub Issue，请检查预填内容后提交。";
+});
+feedbackForm.addEventListener("submit", (event) => event.preventDefault());
+feedbackForm.addEventListener("input", () => {
+  feedbackStatus.textContent = "";
+  updateFeedbackIssueLink();
+});
+feedbackDialog.addEventListener("click", (event) => {
+  if (event.target === feedbackDialog) feedbackDialog.close();
+});
+feedbackDialog.addEventListener("close", () => {
+  document.body.classList.remove("feedback-open");
 });
 
 myTheatreButton.addEventListener("click", showCollection);

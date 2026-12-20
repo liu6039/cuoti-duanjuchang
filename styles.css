@@ -2360,6 +2360,345 @@ body.share-open {
   }
 }
 
+.feedback-launcher {
+  position: fixed;
+  z-index: 80;
+  right: 22px;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  min-height: 46px;
+  padding: 0 17px;
+  border: 1px solid var(--gold-dark);
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--gold);
+  color: var(--on-accent);
+  box-shadow: 0 10px 30px var(--shadow);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.feedback-launcher:hover {
+  background: var(--accent-hover);
+}
+
+.feedback-launcher svg {
+  width: 19px;
+  height: 19px;
+}
+
+body.feedback-open {
+  overflow: hidden;
+}
+
+.feedback-dialog {
+  width: min(700px, calc(100% - 32px));
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--gold-line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 30px 100px var(--shadow);
+}
+
+.feedback-dialog::backdrop {
+  background: var(--overlay);
+  backdrop-filter: blur(4px);
+}
+
+.feedback-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.feedback-header h2 {
+  margin: 4px 0 0;
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.feedback-close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: transparent;
+  color: var(--muted);
+}
+
+.feedback-close:hover {
+  border-color: var(--gold-dark);
+  color: var(--error);
+}
+
+.feedback-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.feedback-form {
+  padding: 22px 24px 24px;
+}
+
+.feedback-types {
+  min-width: 0;
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+}
+
+.feedback-types legend,
+.feedback-field > span {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.feedback-type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.feedback-type-grid label {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.feedback-type-grid input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.feedback-type-grid span {
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--field);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.feedback-type-grid input:checked + span {
+  border-color: var(--gold);
+  background: var(--accent-soft);
+  color: var(--gold-light);
+  font-weight: 600;
+}
+
+.feedback-type-grid input:focus-visible + span {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 3px;
+}
+
+.feedback-context-heading {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.feedback-context-heading h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.feedback-context-heading > span {
+  color: var(--dim);
+  font-size: 10px;
+}
+
+.feedback-context-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.feedback-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.feedback-topic-field {
+  grid-column: 1 / -1;
+}
+
+.feedback-field input,
+.feedback-field textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.feedback-field input {
+  min-height: 44px;
+  padding: 9px 12px;
+}
+
+.feedback-field textarea {
+  min-height: 120px;
+  padding: 11px 12px;
+  resize: vertical;
+  line-height: 1.7;
+}
+
+.feedback-field input::placeholder,
+.feedback-field textarea::placeholder {
+  color: var(--dim);
+}
+
+.feedback-field input:focus,
+.feedback-field textarea:focus {
+  border-color: var(--gold-dark);
+}
+
+.feedback-description-field {
+  margin-top: 18px;
+}
+
+.feedback-privacy {
+  margin: 16px 0 0;
+  padding: 11px 13px;
+  border-left: 2px solid var(--red);
+  background: var(--surface-raised);
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.75;
+}
+
+.feedback-actions {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.feedback-issue-link,
+.feedback-copy {
+  min-height: 46px;
+  padding: 10px 13px;
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.feedback-issue-link {
+  background: var(--gold);
+  color: var(--on-accent);
+}
+
+.feedback-issue-link:hover {
+  background: var(--accent-hover);
+}
+
+.feedback-copy {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink);
+}
+
+.feedback-copy:hover {
+  border-color: var(--gold-dark);
+  color: var(--gold-light);
+}
+
+.feedback-issue-link svg,
+.feedback-copy svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.feedback-status {
+  min-height: 20px;
+  margin: 10px 0 0;
+  color: var(--gold-light);
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 620px) {
+  .feedback-launcher {
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    min-height: 46px;
+    padding: 0 15px;
+  }
+
+  .feedback-dialog {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .feedback-header {
+    padding: 16px 17px;
+  }
+
+  .feedback-header h2 {
+    font-size: 21px;
+  }
+
+  .feedback-form {
+    padding: 18px 17px 20px;
+  }
+
+  .feedback-type-grid,
+  .feedback-context-grid,
+  .feedback-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .feedback-type-grid span {
+    min-height: 42px;
+  }
+
+  .feedback-topic-field {
+    grid-column: auto;
+  }
+
+  .feedback-field input,
+  .feedback-field textarea {
+    font-size: 16px;
+  }
+}
+
 .app-toast {
   position: fixed;
   z-index: 200;
