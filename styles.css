@@ -2362,7 +2362,7 @@ body.share-open {
 
 .feedback-launcher {
   position: fixed;
-  z-index: 80;
+  z-index: 120;
   right: 22px;
   bottom: max(22px, env(safe-area-inset-bottom));
   min-height: 46px;
@@ -2386,6 +2386,10 @@ body.share-open {
 .feedback-launcher svg {
   width: 19px;
   height: 19px;
+}
+
+body.theatre-open .feedback-launcher {
+  bottom: calc(96px + env(safe-area-inset-bottom));
 }
 
 body.feedback-open {
@@ -2595,6 +2599,17 @@ body.feedback-open {
   color: var(--dim);
   font-size: 11px;
   line-height: 1.75;
+}
+
+.feedback-link-note {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border: 1px solid var(--gold-line);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--gold-light);
+  font-size: 11px;
+  line-height: 1.7;
 }
 
 .feedback-actions {

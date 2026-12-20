@@ -435,9 +435,13 @@ const feedbackSubject = document.querySelector("#feedback-subject");
 const feedbackStyle = document.querySelector("#feedback-style");
 const feedbackDescription = document.querySelector("#feedback-description");
 const feedbackIssueLink = document.querySelector("#feedback-issue-link");
+const feedbackLinkNote = document.querySelector("#feedback-link-note");
 const feedbackCopy = document.querySelector("#feedback-copy");
 const feedbackStatus = document.querySelector("#feedback-status");
 const FEEDBACK_ISSUE_URL = "https://github.com/liu6039/cuoti-duanjuchang/issues/new";
+const FEEDBACK_MAX_URL_BYTES = 6000;
+const FEEDBACK_TOPIC_LIMIT = 80;
+const FEEDBACK_TRUNCATION_SUFFIX = "（已截断，完整内容请用复制反馈内容）";
 const COLLECTION_STORAGE_KEY = "cuoti-theatre-collection-v1";
 const REVIEW_INTERVALS = [1, 3, 7];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -452,6 +456,7 @@ let collectionItems = loadCollection();
 let theatreReviewId = null;
 let shareReturnFocus = null;
 let toastTimer = null;
+let feedbackLinkState = "full";
 
 function escapeHTML(value) {
   const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" };
@@ -1152,7 +1157,7 @@ function goToTheatreStep(nextStep) {
 }
 
 function handleTheatreKeyboard(event) {
-  if (theatreMode.hidden) return;
+  if (theatreMode.hidden || feedbackDialog.open) return;
   if (event.key === "Escape") {
     event.preventDefault();
     exitTheatre();
@@ -1771,15 +1776,27 @@ function handleShareKeyboard(event) {
   }
 }
 
-function buildFeedbackContent() {
-  const type = feedbackForm.elements["feedback-type"].value;
-  const topic = feedbackTopic.value.trim();
-  const subject = feedbackSubject.value.trim();
-  const style = feedbackStyle.value.trim();
-  const description = feedbackDescription.value.trim();
-  const shortTopic = Array.from(topic).slice(0, 80).join("");
-  const title = `[${type}] ${shortTopic || "错题短剧场反馈"}`;
-  const body = [
+function truncateCharacters(value, limit) {
+  const characters = Array.from(value);
+  return characters.length > limit ? characters.slice(0, limit).join("") : value;
+}
+
+function buildFeedbackFields() {
+  return {
+    type: feedbackForm.elements["feedback-type"].value,
+    topic: feedbackTopic.value.trim(),
+    subject: feedbackSubject.value.trim(),
+    style: feedbackStyle.value.trim(),
+    description: feedbackDescription.value.trim()
+  };
+}
+
+function buildFeedbackTitle(type, topic) {
+  return `[${type}] ${topic || "错题短剧场反馈"}`;
+}
+
+function buildFeedbackBody({ type, topic, subject, style, description }) {
+  return [
     "### 反馈类型", type,
     "### 知识点", topic || "未填写",
     "### 学科", subject || "未填写",
@@ -1787,22 +1804,75 @@ function buildFeedbackContent() {
     "### 描述", description || "未填写",
     "---", "来自错题短剧场反馈面板"
   ].join("\n\n");
-  return { title, body };
+}
+
+function createIssueUrl(title, body) {
+  const url = new URL(FEEDBACK_ISSUE_URL);
+  url.searchParams.set("title", title);
+  if (typeof body === "string") url.searchParams.set("body", body);
+  return url;
+}
+
+function getUrlBytes(url) {
+  return new TextEncoder().encode(url.toString()).length;
+}
+
+function fitTruncatedDescription(fields, title) {
+  const descriptionCharacters = Array.from(fields.description);
+  let fitted = null;
+  let low = 0;
+  let high = descriptionCharacters.length;
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2);
+    const shortened = descriptionCharacters.slice(0, middle).join("") + FEEDBACK_TRUNCATION_SUFFIX;
+    const candidate = createIssueUrl(title, buildFeedbackBody({ ...fields, description: shortened }));
+    if (getUrlBytes(candidate) <= FEEDBACK_MAX_URL_BYTES) {
+      fitted = candidate;
+      low = middle + 1;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return fitted;
+}
+
+function setFeedbackLinkNote(message) {
+  feedbackLinkNote.textContent = message;
+  feedbackLinkNote.hidden = !message;
 }
 
 function updateFeedbackIssueLink() {
-  const { title, body } = buildFeedbackContent();
-  const url = new URL(FEEDBACK_ISSUE_URL);
-  url.searchParams.set("title", title);
-  url.searchParams.set("body", body);
-  feedbackIssueLink.href = url.toString();
+  const fields = buildFeedbackFields();
+  const topic = truncateCharacters(fields.topic, FEEDBACK_TOPIC_LIMIT);
+  const title = buildFeedbackTitle(fields.type, topic);
+  const base = { ...fields, topic };
+
+  const fullUrl = createIssueUrl(title, buildFeedbackBody(base));
+  if (getUrlBytes(fullUrl) <= FEEDBACK_MAX_URL_BYTES) {
+    feedbackIssueLink.href = fullUrl.toString();
+    feedbackLinkState = "full";
+    setFeedbackLinkNote("");
+    return;
+  }
+
+  const fittedUrl = fitTruncatedDescription(base, title);
+  if (fittedUrl) {
+    feedbackIssueLink.href = fittedUrl.toString();
+    feedbackLinkState = "truncated";
+    setFeedbackLinkNote("描述较长，预填链接已按长度截断，并在描述末尾标注。完整内容请用「复制反馈内容」后粘贴。");
+    return;
+  }
+
+  feedbackIssueLink.href = createIssueUrl(truncateCharacters(title, 60), null).toString();
+  feedbackLinkState = "title-only";
+  setFeedbackLinkNote("内容较长，请用复制反馈内容后粘贴；预填链接只带标题。");
 }
 
 function openFeedbackPanel() {
   if (feedbackDialog.open) return;
-  feedbackTopic.value = currentPlay?.topic || "";
-  feedbackSubject.value = currentPlay?.subject || "";
-  feedbackStyle.value = currentPlay?.styleName || "";
+  feedbackTopic.value = truncateCharacters(currentPlay?.topic || "", FEEDBACK_TOPIC_LIMIT);
+  feedbackSubject.value = truncateCharacters(currentPlay?.subject || "", 30);
+  feedbackStyle.value = truncateCharacters(currentPlay?.styleName || "", 30);
   feedbackStatus.textContent = "";
   updateFeedbackIssueLink();
   feedbackDialog.showModal();
@@ -1810,7 +1880,9 @@ function openFeedbackPanel() {
 }
 
 async function copyFeedbackContent() {
-  const { title, body } = buildFeedbackContent();
+  const fields = buildFeedbackFields();
+  const title = buildFeedbackTitle(fields.type, fields.topic);
+  const body = buildFeedbackBody(fields);
   const content = `标题：${title}\n\n${body}`;
   try {
     if (navigator.clipboard?.writeText && window.isSecureContext) {
@@ -1944,7 +2016,9 @@ feedbackClose.addEventListener("click", () => feedbackDialog.close());
 feedbackCopy.addEventListener("click", copyFeedbackContent);
 feedbackIssueLink.addEventListener("click", () => {
   updateFeedbackIssueLink();
-  feedbackStatus.textContent = "已请求在新窗口打开 GitHub Issue，请检查预填内容后提交。";
+  feedbackStatus.textContent = feedbackLinkState === "title-only"
+    ? "内容较长，请用复制反馈内容后粘贴；预填链接只带标题。"
+    : "已请求在新窗口打开 GitHub Issue，请检查预填内容后提交。";
 });
 feedbackForm.addEventListener("submit", (event) => event.preventDefault());
 feedbackForm.addEventListener("input", () => {
@@ -1956,6 +2030,7 @@ feedbackDialog.addEventListener("click", (event) => {
 });
 feedbackDialog.addEventListener("close", () => {
   document.body.classList.remove("feedback-open");
+  if (feedbackOpen.isConnected) feedbackOpen.focus({ preventScroll: true });
 });
 
 myTheatreButton.addEventListener("click", showCollection);
