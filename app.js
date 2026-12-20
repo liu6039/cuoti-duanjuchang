@@ -1534,6 +1534,8 @@ function roundedRectPath(context, x, y, width, height, radius) {
   context.closePath();
 }
 
+const NO_LINE_START_CHARS = "，。、；：？！）】》」』”’,.;:?!)]}%";
+
 function wrapCanvasText(context, text, maxWidth) {
   const lines = [];
   let line = "";
@@ -1553,25 +1555,39 @@ function wrapCanvasText(context, text, maxWidth) {
     }
   }
   if (line || lines.length === 0) lines.push(line.trimEnd());
-  return lines;
+  if (lines.length > 1) {
+    for (let index = 1; index < lines.length; index += 1) {
+      while (lines[index] && NO_LINE_START_CHARS.includes(Array.from(lines[index])[0])) {
+        const characters = Array.from(lines[index]);
+        lines[index - 1] += characters.shift();
+        lines[index] = characters.join("");
+      }
+    }
+  }
+  const cleaned = lines.filter((line) => line.length > 0);
+  return cleaned.length ? cleaned : [""];
 }
 
-function drawFittedCanvasText(context, text, options) {
+function layoutFittedCanvasText(context, text, options) {
   const {
-    x, y, maxWidth, maxLines, maxFontSize, minFontSize,
-    color, weight = "600", family = '"Songti SC", "SimSun", serif', lineHeightRatio = 1.4
+    maxWidth, maxFontSize, minFontSize, maxLines = Infinity, maxHeight = Infinity,
+    allowEllipsis = false, weight = "600",
+    family = '"Songti SC", "SimSun", serif', lineHeightRatio = 1.4
   } = options;
   let fontSize = maxFontSize;
   let lines = [];
+  let lineHeight = Math.round(fontSize * lineHeightRatio);
 
   while (true) {
     context.font = `${weight} ${fontSize}px ${family}`;
     lines = wrapCanvasText(context, text, maxWidth);
-    if (lines.length <= maxLines || fontSize <= minFontSize) break;
+    lineHeight = Math.round(fontSize * lineHeightRatio);
+    const fits = lines.length <= maxLines && lines.length * lineHeight <= maxHeight;
+    if (fits || fontSize <= minFontSize) break;
     fontSize = Math.max(minFontSize, fontSize - 2);
   }
 
-  if (lines.length > maxLines) {
+  if (allowEllipsis && lines.length > maxLines) {
     const visibleLines = lines.slice(0, maxLines);
     let lastLine = lines.slice(maxLines - 1).join("");
     while (lastLine && context.measureText(`${lastLine}…`).width > maxWidth) {
@@ -1581,12 +1597,17 @@ function drawFittedCanvasText(context, text, options) {
     lines = visibleLines;
   }
 
-  const lineHeight = Math.round(fontSize * lineHeightRatio);
+  return { lines, fontSize, lineHeight, font: context.font, height: lines.length * lineHeight };
+}
+
+function paintCanvasLines(context, layout, x, y, color, maxWidth) {
+  context.font = layout.font;
   context.fillStyle = color;
   context.textAlign = "left";
   context.textBaseline = "top";
-  lines.forEach((line, index) => context.fillText(line, x, y + index * lineHeight, maxWidth));
-  return y + lines.length * lineHeight;
+  layout.lines.forEach((line, index) => {
+    context.fillText(line, x, y + index * layout.lineHeight, maxWidth);
+  });
 }
 
 function drawShareCard(play) {
@@ -1594,155 +1615,282 @@ function drawShareCard(play) {
   const width = shareCanvas.width;
   const height = shareCanvas.height;
   const isLight = document.documentElement.dataset.theme === "light";
-  const colors = isLight ? {
-    background: "#e8edf2",
-    card: "#ffffff",
-    border: "#b83244",
-    curtain: "#b83244",
+  const palette = isLight ? {
+    stageTop: "#eef3f9",
+    stageMid: "#e4ebf3",
+    stageBottom: "#d9e1ea",
+    beam: ["rgba(255, 255, 255, 0.62)", "rgba(255, 255, 255, 0.22)"],
+    curtainLeft: ["rgba(184, 50, 68, 0.16)", "rgba(184, 50, 68, 0.05)"],
+    curtainRight: ["rgba(150, 62, 82, 0.13)", "rgba(150, 62, 82, 0.04)"],
+    floor: "rgba(184, 50, 68, 0.09)",
+    panelShadow: "rgba(40, 56, 74, 0.20)",
+    panelBase: "rgba(255, 255, 255, 0.58)",
+    glassTop: "rgba(255, 255, 255, 0.78)",
+    glassMid: "rgba(255, 255, 255, 0.52)",
+    glassBottom: "rgba(255, 255, 255, 0.38)",
+    gloss: "rgba(255, 255, 255, 0.85)",
+    reflect: "rgba(184, 50, 68, 0.07)",
+    edge: "rgba(120, 141, 165, 0.40)",
+    edgeInner: "rgba(255, 255, 255, 0.90)",
+    shine: ["rgba(255, 255, 255, 0)", "rgba(255, 255, 255, 0.95)", "rgba(255, 255, 255, 0)"],
+    divider: "rgba(28, 39, 51, 0.22)",
+    hairline: "rgba(28, 39, 51, 0.14)",
+    notch: "rgba(214, 223, 233, 0.85)",
+    chipFill: "rgba(184, 50, 68, 0.08)",
+    chipEdge: "rgba(184, 50, 68, 0.34)",
     accent: "#a3263a",
     title: "#1c2733",
-    muted: "#4c5b69",
-    dim: "#5b6977",
-    line: "#c8d1da",
-    chip: "#e8edf2",
-    spotlightTop: "rgba(99, 125, 153, 0.18)",
-    spotlightMid: "rgba(184, 50, 68, 0.06)"
+    muted: "#45525f",
+    titleGradient: [[0, "#1f2a36"], [0.62, "#7c2635"], [1, "#b83244"]],
+    eyebrowGradient: [[0, "#8a2432"], [1, "#b83244"]]
   } : {
-    background: "#0e131a",
-    card: "#141b24",
-    border: "#b74654",
-    curtain: "#642836",
-    accent: "#f0a0a8",
-    title: "#edf2f7",
-    muted: "#aab6c3",
-    dim: "#8f9cab",
-    line: "#34404c",
-    chip: "#212c38",
-    spotlightTop: "rgba(106, 134, 165, 0.22)",
-    spotlightMid: "rgba(183, 70, 84, 0.08)"
+    stageTop: "#1a2839",
+    stageMid: "#111b27",
+    stageBottom: "#080b10",
+    beam: ["rgba(210, 224, 240, 0.13)", "rgba(210, 224, 240, 0.04)"],
+    curtainLeft: ["rgba(168, 56, 72, 0.36)", "rgba(134, 44, 58, 0.13)"],
+    curtainRight: ["rgba(160, 52, 68, 0.30)", "rgba(128, 42, 56, 0.11)"],
+    floor: "rgba(146, 46, 62, 0.24)",
+    panelShadow: "rgba(0, 0, 0, 0.55)",
+    panelBase: "rgba(8, 12, 18, 0.62)",
+    glassTop: "rgba(198, 214, 234, 0.17)",
+    glassMid: "rgba(198, 214, 234, 0.085)",
+    glassBottom: "rgba(198, 214, 234, 0.04)",
+    gloss: "rgba(255, 255, 255, 0.20)",
+    reflect: "rgba(244, 177, 185, 0.12)",
+    edge: "rgba(255, 255, 255, 0.32)",
+    edgeInner: "rgba(255, 255, 255, 0.08)",
+    shine: ["rgba(255, 255, 255, 0)", "rgba(255, 255, 255, 0.42)", "rgba(255, 255, 255, 0)"],
+    divider: "rgba(255, 255, 255, 0.26)",
+    hairline: "rgba(255, 255, 255, 0.14)",
+    notch: "rgba(12, 18, 26, 0.55)",
+    chipFill: "rgba(255, 255, 255, 0.10)",
+    chipEdge: "rgba(244, 177, 185, 0.52)",
+    accent: "#f4b1b9",
+    title: "#f6f9fc",
+    muted: "#c6d1dd",
+    titleGradient: [[0, "#ffffff"], [0.58, "#f6bcc4"], [1, "#c2d5f5"]],
+    eyebrowGradient: [[0, "#f4b1b9"], [1, "#bfd2f2"]]
   };
 
   context.clearRect(0, 0, width, height);
-  context.fillStyle = colors.background;
+
+  const background = context.createLinearGradient(0, 0, 0, height);
+  background.addColorStop(0, palette.stageTop);
+  background.addColorStop(0.42, palette.stageMid);
+  background.addColorStop(1, palette.stageBottom);
+  context.fillStyle = background;
   context.fillRect(0, 0, width, height);
 
-  const spotlight = context.createRadialGradient(540, 20, 20, 540, 20, 880);
-  spotlight.addColorStop(0, colors.spotlightTop);
-  spotlight.addColorStop(0.5, colors.spotlightMid);
-  spotlight.addColorStop(1, "rgba(0, 0, 0, 0)");
-  context.fillStyle = spotlight;
+  const beam = context.createRadialGradient(540, -140, 40, 540, -140, 860);
+  beam.addColorStop(0, palette.beam[0]);
+  beam.addColorStop(0.5, palette.beam[1]);
+  beam.addColorStop(1, "rgba(255, 255, 255, 0)");
+  context.fillStyle = beam;
+  context.fillRect(0, 0, width, 980);
+
+  const leftCurtainGlow = context.createRadialGradient(70, 60, 10, 70, 60, 700);
+  leftCurtainGlow.addColorStop(0, palette.curtainLeft[0]);
+  leftCurtainGlow.addColorStop(0.52, palette.curtainLeft[1]);
+  leftCurtainGlow.addColorStop(1, "rgba(120, 32, 46, 0)");
+  context.fillStyle = leftCurtainGlow;
+  context.fillRect(0, 0, width, 940);
+
+  const rightCurtainGlow = context.createRadialGradient(width - 60, 90, 10, width - 60, 90, 620);
+  rightCurtainGlow.addColorStop(0, palette.curtainRight[0]);
+  rightCurtainGlow.addColorStop(0.52, palette.curtainRight[1]);
+  rightCurtainGlow.addColorStop(1, "rgba(110, 30, 42, 0)");
+  context.fillStyle = rightCurtainGlow;
   context.fillRect(0, 0, width, 900);
 
-  roundedRectPath(context, 64, 56, 952, 1328, 24);
-  context.fillStyle = colors.card;
-  context.fill();
-  context.strokeStyle = colors.border;
-  context.lineWidth = 2;
-  context.stroke();
+  const floorGlow = context.createRadialGradient(540, height + 60, 80, 540, height + 60, 780);
+  floorGlow.addColorStop(0, palette.floor);
+  floorGlow.addColorStop(1, "rgba(120, 32, 46, 0)");
+  context.fillStyle = floorGlow;
+  context.fillRect(0, height - 640, width, 640);
+
+  const panel = { x: 84, y: 96, width: 912, height: 1248, radius: 42 };
+  const paddingX = 68;
+  const contentX = panel.x + paddingX;
+  const contentWidth = panel.width - paddingX * 2;
+  const centerX = panel.x + panel.width / 2;
+
+  const titleLayout = layoutFittedCanvasText(context, play.title, {
+    maxWidth: contentWidth,
+    maxFontSize: 54,
+    minFontSize: 36,
+    maxLines: 3,
+    allowEllipsis: true,
+    family: '"Songti SC", "SimSun", serif',
+    lineHeightRatio: 1.34
+  });
+  const mnemonicLayout = layoutFittedCanvasText(context, play.mnemonic, {
+    maxWidth: contentWidth - 56,
+    maxFontSize: 44,
+    minFontSize: 26,
+    maxHeight: 560,
+    family: '"Songti SC", "SimSun", serif',
+    lineHeightRatio: 1.62
+  });
+
+  const blocks = [26, 54, titleLayout.height, 28, mnemonicLayout.height, 44];
+  const gapWeights = [0.9, 1.1, 1.3, 0.9, 1.0];
+  const weightTotal = gapWeights.reduce((sum, value) => sum + value, 0);
+  const innerTop = panel.y + 82;
+  const innerBottom = panel.y + panel.height - 74;
+  const usedHeight = blocks.reduce((sum, value) => sum + value, 0);
+  const gapUnit = Math.max(16, (innerBottom - innerTop - usedHeight) / weightTotal);
+
+  let cursor = innerTop;
+  const eyebrowY = cursor;
+  cursor += blocks[0] + gapUnit * gapWeights[0];
+
+  const chipY = cursor;
+  cursor += blocks[1] + gapUnit * gapWeights[1];
+
+  const titleY = cursor;
+  cursor += blocks[2];
+  const titleGap = gapUnit * gapWeights[2];
+  const dividerY = cursor + titleGap / 2;
+  cursor += titleGap;
+
+  const labelY = cursor;
+  cursor += blocks[3] + gapUnit * gapWeights[3];
+
+  const mnemonicY = cursor;
+  cursor += blocks[4];
+  const mnemonicGap = gapUnit * gapWeights[4];
+  const hairlineY = cursor + mnemonicGap * 0.58;
+  cursor += mnemonicGap;
+
+  const footerY = cursor;
 
   context.save();
-  roundedRectPath(context, 64, 56, 952, 1328, 24);
-  context.clip();
-  context.fillStyle = colors.curtain;
-  context.beginPath();
-  context.moveTo(64, 56);
-  context.lineTo(214, 56);
-  context.lineTo(157, 202);
-  context.lineTo(126, 420);
-  context.lineTo(64, 540);
-  context.closePath();
-  context.fill();
-  context.beginPath();
-  context.moveTo(1016, 56);
-  context.lineTo(866, 56);
-  context.lineTo(923, 202);
-  context.lineTo(954, 420);
-  context.lineTo(1016, 540);
-  context.closePath();
+  context.shadowColor = palette.panelShadow;
+  context.shadowBlur = 80;
+  context.shadowOffsetY = 30;
+  roundedRectPath(context, panel.x, panel.y, panel.width, panel.height, panel.radius);
+  context.fillStyle = palette.panelBase;
   context.fill();
   context.restore();
 
+  const glass = context.createLinearGradient(0, panel.y, 0, panel.y + panel.height);
+  glass.addColorStop(0, palette.glassTop);
+  glass.addColorStop(0.36, palette.glassMid);
+  glass.addColorStop(1, palette.glassBottom);
+  roundedRectPath(context, panel.x, panel.y, panel.width, panel.height, panel.radius);
+  context.fillStyle = glass;
+  context.fill();
+
+  context.save();
+  roundedRectPath(context, panel.x, panel.y, panel.width, panel.height, panel.radius);
+  context.clip();
+  const gloss = context.createLinearGradient(0, panel.y, 0, panel.y + panel.height * 0.48);
+  gloss.addColorStop(0, palette.gloss);
+  gloss.addColorStop(1, "rgba(255, 255, 255, 0)");
+  context.fillStyle = gloss;
+  context.fillRect(panel.x, panel.y, panel.width, panel.height * 0.48);
+
+  const glassReflect = context.createRadialGradient(centerX, panel.y + 30, 20, centerX, panel.y + 30, 560);
+  glassReflect.addColorStop(0, palette.reflect);
+  glassReflect.addColorStop(1, "rgba(244, 177, 185, 0)");
+  context.fillStyle = glassReflect;
+  context.fillRect(panel.x, panel.y, panel.width, 720);
+  context.restore();
+
+  const edgeShine = context.createLinearGradient(contentX, 0, contentX + contentWidth, 0);
+  edgeShine.addColorStop(0, palette.shine[0]);
+  edgeShine.addColorStop(0.5, palette.shine[1]);
+  edgeShine.addColorStop(1, palette.shine[2]);
+  context.strokeStyle = edgeShine;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(panel.x + 54, panel.y + 1.5);
+  context.lineTo(panel.x + panel.width - 54, panel.y + 1.5);
+  context.stroke();
+
+  roundedRectPath(context, panel.x, panel.y, panel.width, panel.height, panel.radius);
+  context.strokeStyle = palette.edge;
+  context.lineWidth = 2;
+  context.stroke();
+
+  roundedRectPath(context, panel.x + 4, panel.y + 4, panel.width - 8, panel.height - 8, panel.radius - 4);
+  context.strokeStyle = palette.edgeInner;
+  context.lineWidth = 1;
+  context.stroke();
+
   context.textAlign = "left";
   context.textBaseline = "top";
-  context.fillStyle = colors.accent;
   context.font = '22px Georgia, "Microsoft YaHei", serif';
-  context.fillText("M E M O R Y   T H E A T R E", 200, 135);
-  context.fillStyle = colors.muted;
-  context.font = '24px "PingFang SC", "Microsoft YaHei", sans-serif';
-  context.fillText("30 秒 · 四幕 · 一个知识点", 200, 190);
+  const eyebrowText = "M E M O R Y   T H E A T R E";
+  const eyebrowGradient = context.createLinearGradient(contentX, 0, contentX + context.measureText(eyebrowText).width, 0);
+  palette.eyebrowGradient.forEach(([stop, color]) => eyebrowGradient.addColorStop(stop, color));
+  context.fillStyle = eyebrowGradient;
+  context.fillText(eyebrowText, contentX, eyebrowY);
 
   const subject = `学科 / ${play.subject}`;
   context.font = '600 24px "PingFang SC", "Microsoft YaHei", sans-serif';
-  const subjectWidth = Math.ceil(context.measureText(subject).width) + 42;
-  roundedRectPath(context, 140, 253, subjectWidth, 52, 5);
-  context.fillStyle = colors.chip;
+  const subjectWidth = Math.ceil(context.measureText(subject).width) + 46;
+  roundedRectPath(context, contentX, chipY, subjectWidth, 54, 27);
+  context.fillStyle = palette.chipFill;
   context.fill();
-  context.strokeStyle = colors.border;
+  context.strokeStyle = palette.chipEdge;
+  context.lineWidth = 1.5;
   context.stroke();
-  context.fillStyle = colors.accent;
-  context.fillText(subject, 161, 265);
+  context.fillStyle = palette.accent;
+  context.textBaseline = "middle";
+  context.fillText(subject, contentX + 23, chipY + 28);
+  context.textBaseline = "top";
 
-  drawFittedCanvasText(context, play.title, {
-    x: 140,
-    y: 370,
-    maxWidth: 800,
-    maxLines: 3,
-    maxFontSize: 64,
-    minFontSize: 38,
-    color: colors.title,
-    lineHeightRatio: 1.4
-  });
+  const titleGradient = context.createLinearGradient(contentX, titleY, contentX + contentWidth, titleY + titleLayout.height);
+  palette.titleGradient.forEach(([stop, color]) => titleGradient.addColorStop(stop, color));
+  paintCanvasLines(context, titleLayout, contentX, titleY, titleGradient, contentWidth);
 
-  context.strokeStyle = colors.line;
+  context.strokeStyle = palette.divider;
   context.lineWidth = 2;
-  context.setLineDash([8, 12]);
+  context.setLineDash([9, 13]);
   context.beginPath();
-  context.moveTo(96, 700);
-  context.lineTo(984, 700);
+  context.moveTo(contentX, dividerY);
+  context.lineTo(contentX + contentWidth, dividerY);
   context.stroke();
   context.setLineDash([]);
-  context.fillStyle = colors.background;
-  context.beginPath();
-  context.arc(64, 700, 19, 0, Math.PI * 2);
-  context.arc(1016, 700, 19, 0, Math.PI * 2);
-  context.fill();
 
-  context.fillStyle = colors.accent;
-  context.font = '600 23px "PingFang SC", "Microsoft YaHei", sans-serif';
-  context.fillText("今晚的记忆口诀", 140, 780);
-  context.fillStyle = colors.curtain;
-  context.font = '100px Georgia, "SimSun", serif';
-  context.fillText("“", 126, 824);
-
-  drawFittedCanvasText(context, play.mnemonic, {
-    x: 155,
-    y: 895,
-    maxWidth: 770,
-    maxLines: 5,
-    maxFontSize: 52,
-    minFontSize: 30,
-    color: colors.accent,
-    lineHeightRatio: 1.5
+  [panel.x, panel.x + panel.width].forEach((notchX) => {
+    context.beginPath();
+    context.arc(notchX, dividerY, 15, 0, Math.PI * 2);
+    context.fillStyle = palette.notch;
+    context.fill();
+    context.strokeStyle = palette.divider;
+    context.lineWidth = 1.4;
+    context.stroke();
   });
 
-  context.strokeStyle = colors.line;
-  context.lineWidth = 2;
+  context.fillStyle = palette.accent;
+  context.font = '600 24px "PingFang SC", "Microsoft YaHei", sans-serif';
+  context.fillText("今晚的记忆口诀", contentX, labelY);
+
+  context.fillStyle = isLight ? "rgba(184, 50, 68, 0.36)" : "rgba(244, 177, 185, 0.42)";
+  context.font = '96px Georgia, "SimSun", serif';
+  context.fillText("“", contentX - 4, mnemonicY - 44);
+
+  paintCanvasLines(context, mnemonicLayout, contentX + 52, mnemonicY, palette.accent, contentWidth - 56);
+
+  context.strokeStyle = palette.hairline;
+  context.lineWidth = 1.6;
   context.beginPath();
-  context.moveTo(140, 1220);
-  context.lineTo(940, 1220);
+  context.moveTo(contentX, hairlineY);
+  context.lineTo(contentX + contentWidth, hairlineY);
   context.stroke();
 
-  context.fillStyle = colors.title;
+  context.fillStyle = palette.title;
   context.font = '600 34px "Songti SC", "SimSun", serif';
-  context.fillText("《错题短剧场》", 140, 1270);
-  context.fillStyle = colors.muted;
-  context.font = '22px "PingFang SC", "Microsoft YaHei", sans-serif';
+  context.fillText("《错题短剧场》", contentX, footerY);
+
+  context.fillStyle = palette.muted;
+  context.font = '21px "PingFang SC", "Microsoft YaHei", sans-serif';
   context.textAlign = "right";
-  context.fillText("把错题，演成记住。", 940, 1278);
+  context.fillText("30 秒 · 四幕 · 一个知识点", contentX + contentWidth, footerY + 8);
   context.textAlign = "left";
-  context.fillStyle = colors.dim;
-  context.font = '18px Georgia, serif';
-  context.fillText("30 SEC / 4 ACTS / 1 IDEA", 140, 1330);
 }
 
 function openShareCard(play) {
